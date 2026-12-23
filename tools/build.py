@@ -3,14 +3,14 @@
 
 Links become relative, so docs/ works at a domain root or in a subfolder. Set SITE_URL to the
 public address before building; it is used for social images and the 404 page. For example:
-    SITE_URL=https://www.landreeva.com python3 tools/build.py
+    SITE_URL=https://atlas0108.github.io/landreeva-website python3 tools/build.py
 """
 import os, re, shutil
 from urllib.parse import urlparse
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SRC, OUT = os.path.join(ROOT, "site"), os.path.join(ROOT, "docs")
-URL = os.environ.get("SITE_URL", "https://atlas0108.github.io/landreeva-website").rstrip("/")
+URL = os.environ.get("SITE_URL", "https://www.landreeva.com").rstrip("/")
 
 
 def page(text, prefix):
@@ -27,6 +27,9 @@ def page(text, prefix):
 shutil.rmtree(OUT, ignore_errors=True)
 shutil.copytree(SRC, OUT)
 open(os.path.join(OUT, ".nojekyll"), "w").close()
+if not urlparse(URL).netloc.endswith("github.io"):  # tells GitHub Pages the custom domain
+    with open(os.path.join(OUT, "CNAME"), "w") as f:
+        f.write(urlparse(URL).netloc + "\n")
 for folder, _, files in os.walk(OUT):
     for f in files:
         dest = os.path.join(folder, f)
