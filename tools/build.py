@@ -24,8 +24,26 @@ def page(text, prefix):
     return re.sub(r'(<a\b[^>]*?href=")/([^"#?]*)"', link, text)
 
 
+def contact_form(text):
+    """Send the form through form.js instead of Webflow, which only accepts it on its own hosting."""
+    def swap(old, new):
+        nonlocal text
+        assert text.count(old) == 1, old
+        text = text.replace(old, new)
+
+    swap(' data-turnstile-sitekey="0x4AAAAAAAQTptj2So4dx43e"', "")
+    swap("</form>", '<input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none"/></form>')
+    swap('class="success-message w-form-done"', 'class="success-message w-form-done" role="status" tabindex="-1"')
+    swap('class="error-message w-form-fail"', 'class="error-message w-form-fail" role="alert" tabindex="-1"')
+    swap("Oops! Something went wrong while submitting the form.",
+         'Your message was not sent. Please email <a href="mailto:hello@landreeva.com" style="color:inherit">hello@landreeva.com</a> instead.')
+    swap("</body>", '<script src="/assets/js/form.js"></script></body>')
+    return text
+
+
 shutil.rmtree(OUT, ignore_errors=True)
 shutil.copytree(SRC, OUT)
+shutil.copy(os.path.join(ROOT, "tools", "form.js"), os.path.join(OUT, "assets", "js"))
 open(os.path.join(OUT, ".nojekyll"), "w").close()
 if not urlparse(URL).netloc.endswith("github.io"):  # tells GitHub Pages the custom domain
     with open(os.path.join(OUT, "CNAME"), "w") as f:
@@ -42,6 +60,8 @@ for folder, _, files in os.walk(OUT):
         elif rel == "404.html":  # served at any depth, so it needs absolute paths
             text = page(text, urlparse(URL).path + "/")
         else:
+            if rel == os.path.join("contact", "index.html"):
+                text = contact_form(text)
             text = page(text, "../" * rel.count(os.sep) or "./")
         open(dest, "w", encoding="utf-8").write(text)
 print("built", OUT, "for", URL)
